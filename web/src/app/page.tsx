@@ -1,32 +1,23 @@
-const stats = [
-  { value: "0", label: "estudantes ativos", tone: "blue" },
-  { value: "0", label: "trilhas em andamento", tone: "orange" },
-  { value: "—", label: "diagnóstico pendente", tone: "green" },
-];
+"use client";
 
-const steps = [
-  ["01", "Conecte o Supabase", "Inclua as chaves locais em .env.local para ativar autenticação e banco de dados."],
-  ["02", "Convide o time", "Cadastre quem vai administrar, lecionar, monitorar e acompanhar o programa."],
-  ["03", "Prepare o piloto", "Defina escolas, turmas, habilidades e o diagnóstico inicial."],
-];
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/browser";
 
-export default function Home() {
-  return (
-    <main className="shell">
-      <aside className="rail" aria-label="Navegação principal">
-        <a className="brand" href="#top" aria-label="Avança Mais, início"><span className="brand-mark">A+</span><span>avança<br />mais</span></a>
-        <nav>
-          <a className="nav-item active" href="#visao">Visão geral</a><a className="nav-item" href="#pessoas">Pessoas</a><a className="nav-item" href="#aprendizagem">Aprendizagem</a><a className="nav-item" href="#relatorios">Relatórios</a>
-        </nav>
-        <div className="rail-note"><span className="signal" />Ambiente de preparação</div>
-      </aside>
-      <section className="workspace" id="top">
-        <header className="topbar"><div><p className="eyebrow">ADMINISTRAÇÃO DO PROGRAMA</p><h1>Bom dia, Paulo.</h1></div><button className="profile" type="button" aria-label="Abrir perfil do administrador"><span>PE</span><i>Administrador</i></button></header>
-        <section className="welcome" id="visao" aria-labelledby="welcome-title"><div className="welcome-copy"><p className="eyebrow">PRÓXIMO PASSO</p><h2 id="welcome-title">Seu piloto começa<br />por uma boa base.</h2><p>Organize as pessoas, conecte a base de dados e prepare as primeiras trilhas de aprendizagem.</p><button className="primary" type="button">Configurar programa <span aria-hidden="true">→</span></button></div><div className="pattern" aria-hidden="true"><span>+</span><span>×</span><span>÷</span><span>=</span></div></section>
-        <section className="stat-grid" aria-label="Resumo do programa">{stats.map((stat) => <article className={`stat ${stat.tone}`} key={stat.label}><strong>{stat.value}</strong><p>{stat.label}</p></article>)}</section>
-        <section className="setup" id="pessoas" aria-labelledby="setup-title"><div className="section-heading"><div><p className="eyebrow">PRIMEIRA CONFIGURAÇÃO</p><h2 id="setup-title">Coloque a operação em movimento</h2></div><span className="progress">0 de 3 concluídos</span></div><div className="steps">{steps.map(([number, title, description]) => <article className="step" key={number}><span className="step-number">{number}</span><h3>{title}</h3><p>{description}</p><button type="button">Começar <span aria-hidden="true">↗</span></button></article>)}</div></section>
-        <section className="principle" id="aprendizagem"><p className="eyebrow">PRINCÍPIO DO AVANÇA MAIS</p><p>“Aprender bem não é acompanhar o mesmo ritmo: é ter o apoio certo, no momento certo.”</p></section>
-      </section>
-    </main>
-  );
+export default function LoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setLoading(true); setMessage("");
+    const form = new FormData(event.currentTarget); const email = String(form.get("email")); const password = String(form.get("password")); const supabase = createClient();
+    if (mode === "signup") {
+      const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: String(form.get("fullName")) } } });
+      setMessage(error ? error.message : "Conta criada. Confira seu e-mail para confirmar o acesso.");
+    } else { const { error } = await supabase.auth.signInWithPassword({ email, password }); if (error) setMessage(error.message); else router.replace("/dashboard"); }
+    setLoading(false);
+  }
+  return <main className="auth-shell"><section className="auth-story"><Link className="brand" href="/"><span className="brand-mark">A+</span><span>avança<br />mais</span></Link><div><p className="eyebrow">APRENDER COM APOIO</p><h1>Todo avanço<br />começa com<br /><em>uma chance.</em></h1><p>Uma plataforma de reforço feita para aproximar estudante, escola e aprendizagem.</p></div><small>Português • Matemática • Inclusão</small></section><section className="auth-form-area"><div className="auth-form"><p className="eyebrow">ACESSO À PLATAFORMA</p><h2>{mode === "login" ? "Que bom ter você aqui." : "Vamos começar."}</h2><p className="auth-intro">{mode === "login" ? "Entre para acompanhar o que importa no aprendizado." : "Crie sua conta para acessar o ambiente do programa."}</p><form onSubmit={submit}><label htmlFor="email">E-mail</label><input id="email" name="email" type="email" autoComplete="email" required placeholder="voce@exemplo.com" />{mode === "signup" && <><label htmlFor="fullName">Nome completo</label><input id="fullName" name="fullName" autoComplete="name" required placeholder="Seu nome" /></>}<label htmlFor="password">Senha</label><input id="password" name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required placeholder="Mínimo de 6 caracteres" />{message && <p className="form-message" role="status">{message}</p>}<button className="auth-submit" disabled={loading} type="submit">{loading ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"} <span aria-hidden="true">→</span></button></form><button className="mode-toggle" type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>{mode === "login" ? "Ainda não tem conta? Criar acesso" : "Já tem conta? Entrar"}</button></div></section></main>;
 }
